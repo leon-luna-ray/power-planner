@@ -55,6 +55,7 @@
                       <template x-for="(cell, index) in $store.data.calendarCells" :key="cell || 'blank-' + index">
                         <div>
                           <button x-show="cell" class="cal-day" x-on:click="$store.data.openDateNote(cell)"
+                            :disabled="!$store.data.calendarNoteDates.includes(cell)"
                             :class="{
                               'today': cell === $store.data.todayIso,
                               'has-note': $store.data.calendarNoteDates.includes(cell),

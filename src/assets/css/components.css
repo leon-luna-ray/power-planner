@@ -88,7 +88,12 @@
     border: 1px solid #c0c0c0;
 }
 
-.cal-day:hover {
+.cal-day:disabled {
+    @apply bg-light-gray text-gray cursor-default;
+    border-color: transparent;
+}
+
+.cal-day:not(:disabled):hover {
     @apply bg-navy text-white;
 }
 
