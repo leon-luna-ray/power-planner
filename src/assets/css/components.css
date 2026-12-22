@@ -44,3 +44,65 @@
 .widget.past textarea {
     @apply border-black;
 }
+
+[x-cloak] {
+    display: none !important;
+}
+
+.menu-bar {
+    @apply relative z-20 -mx-[1.25rem] flex items-center gap-x-[2px] px-[6px] py-[2px] bg-light-gray text-black font-secondary text-[0.9rem];
+    border-bottom: 2px solid #808080;
+    box-shadow: inset 0 -1px 0 #fff;
+}
+
+.menu-item {
+    @apply px-[10px] py-[2px] text-left;
+}
+
+.menu-item:hover,
+.menu-item.open {
+    @apply bg-navy text-white;
+}
+
+.menu-dropdown {
+    @apply absolute top-full left-0 mt-[2px] w-[232px] p-[8px] bg-light-gray text-black text-[0.85rem] text-left;
+    border: 2px outset #c0c0c0;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.menu-dropdown-label {
+    @apply mb-[6px] pb-[4px] text-[0.8rem] text-dark-gray;
+    border-bottom: 1px solid #808080;
+}
+
+.cal-nav {
+    @apply px-[6px] py-0 text-[0.7rem] leading-[18px];
+}
+
+.cal-weekday {
+    @apply text-[0.7rem] text-dark-gray font-bold;
+}
+
+.cal-day {
+    @apply relative w-full h-[26px] bg-white;
+    border: 1px solid #c0c0c0;
+}
+
+.cal-day:hover {
+    @apply bg-navy text-white;
+}
+
+.cal-day.today {
+    @apply font-bold;
+    outline: 1px dotted #000;
+    outline-offset: -3px;
+}
+
+.cal-day.has-note::after {
+    @apply absolute bottom-[2px] left-1/2 -translate-x-1/2 w-[4px] h-[4px] rounded-full bg-magenta;
+    content: '';
+}
+
+.cal-day.selected {
+    @apply bg-blue text-white;
+}

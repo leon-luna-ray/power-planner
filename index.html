@@ -32,6 +32,41 @@
               <div class="title-bar primary">
                 <p x-text="$store.data.label"></p>
               </div>
+              <!-- Menu bar -->
+              <nav class="menu-bar" x-data @keydown.escape.window="$store.data.closeFileMenu()">
+                <div class="relative" @click.outside="$store.data.closeFileMenu()">
+                  <button class="menu-item" :class="{ 'open': $store.data.isFileMenuOpen }"
+                    x-on:click="$store.data.toggleFileMenu()" aria-haspopup="true"
+                    :aria-expanded="$store.data.isFileMenuOpen">
+                    <span x-text="$store.data.fileMenu"></span>
+                  </button>
+                  <!-- Calendar dropdown -->
+                  <div class="menu-dropdown" x-show="$store.data.isFileMenuOpen" x-transition.origin.top.left x-cloak>
+                    <p class="menu-dropdown-label" x-text="$store.data.openDate"></p>
+                    <div class="flex items-center justify-between mb-[6px]">
+                      <button class="btn cal-nav" x-on:click="$store.data.shiftMonth(-1)" aria-label="Previous month">◀</button>
+                      <p class="font-bold" x-text="$store.data.calendarLabel"></p>
+                      <button class="btn cal-nav" x-on:click="$store.data.shiftMonth(1)" aria-label="Next month">▶</button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-[2px] text-center">
+                      <template x-for="label in $store.data.calendarWeekdays" :key="label">
+                        <span class="cal-weekday" x-text="label"></span>
+                      </template>
+                      <template x-for="(cell, index) in $store.data.calendarCells" :key="cell || 'blank-' + index">
+                        <div>
+                          <button x-show="cell" class="cal-day" x-on:click="$store.data.openDateNote(cell)"
+                            :class="{
+                              'today': cell === $store.data.todayIso,
+                              'has-note': $store.data.calendarNoteDates.includes(cell),
+                              'selected': $store.data.openedNotes.some(n => n.isoDate === cell)
+                            }"
+                            :aria-label="cell" x-text="cell ? Number(cell.slice(8)) : ''"></button>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </nav>
               <!-- Language button -->
               <div class="flex-col-1 text-center py-[2rem] relative">
                 <div class="flex justify-end absolute top-0 right-0 pt-[8px]">
@@ -94,7 +129,37 @@
         </header>
         <!-- Day windows -->
         <section>
-          <div class="container">
+          <div class="container flex flex-col gap-y-[1.25rem]">
+            <!-- Picked date notes -->
+            <ul id="date-notes" class="flex flex-col gap-y-[1.25rem]" x-show="$store.data.openedNotes.length">
+              <template x-for="note in $store.data.openedNotes" :key="note.isoDate">
+                <li :id="'note-' + note.isoDate" x-transition class="widget past">
+                  <div class="title-bar">
+                    <p class="lowercase" x-text="note.localizedDay + '.exe'"></p>
+                    <button x-on:click="$store.data.closeDateNote(note.isoDate)" class="close-window-btn"
+                      aria-label="Close window"></button>
+                  </div>
+                  <div class="flex-col-1">
+                    <div class="flex-col-05">
+                      <div class="flex justify-between">
+                        <p class="label-text text-[1.125rem] font-[900]" x-text="note.localizedDay"></p>
+                        <p class="label-text text-[1.125rem] font-[900]" x-text="note.formattedDate"></p>
+                      </div>
+                      <textarea class="p-[1rem] min-h-[272px] border-beveled-aqua bg-black text-white"
+                        x-model="note.text"></textarea>
+                    </div>
+                    <div class="flex items-center justify-end gap-x-[0.85rem]">
+                      <button class="btn" x-on:click="$store.data.deleteDateNote(note)">
+                        <p x-text="$store.data.deleteBtn"></p>
+                      </button>
+                      <button class="btn" x-on:click="$store.data.saveDateNote(note)">
+                        <p x-text="$store.data.saveBtn"></p>
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              </template>
+            </ul>
             <ul id="time-blocks" x-init="entries = $store.data.userEntries" x-data="{ entries: {} }"
               class="flex flex-col gap-y-[1.25rem]">
               <!-- Day -->

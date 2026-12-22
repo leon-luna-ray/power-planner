@@ -1,5 +1,6 @@
 export interface Date {
-    date: string;
+    date: string | globalThis.Date;
+    isoDate: string;
     dayName: string;
     formattedDate: string;
     isToday: boolean;
