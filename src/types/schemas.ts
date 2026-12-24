@@ -2,9 +2,10 @@
 export interface DayEntry {
   id?: number;
   user_local_id: number;
+  date: string; // local YYYY-MM-DD
   day: string;
   text: string;
-  week_start_date: string;
+  week_start_date?: string; // legacy (v1)
   created_at: string;
   updated_at: string;
 }

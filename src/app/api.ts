@@ -1,19 +1,9 @@
 import { db } from '@/app/db.ts';
 import { v4 as uuidv4 } from 'uuid';
-import { weekdays, getWeekDates } from '@/utils/date.ts';
+import { getDayInfo, getWeekDates } from '@/utils/date.ts';
+import { getCurrentLanguage } from '@/utils/language.ts';
 import type { DayEntry, User } from '@/types/schemas.ts';
 import type { Date } from '@/types/Date.ts';
-import { getCurrentLanguage } from '@/main.ts';
-
-const getCurrentWeekMonday = (): string => {
-    const today = new Date();
-    const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
-    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Adjust for Sunday being 0
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + mondayOffset);
-    monday.setHours(0, 0, 0, 0); // Reset to start of day
-    return monday.toISOString().split('T')[0]; // Return YYYY-MM-DD format
-};
 
 export const initializeDatabase = async (): Promise<void> => {
     try {
@@ -65,98 +55,88 @@ export const createLocalUser = async (): Promise<User> => {
     return await db.users.get(newUser) as User;
 };
 
-export const saveDayEntry = async (day: Date, text: string): Promise<void> => {
-    const textString = String(text);
-    const user = await getCurrentUser();
-    const timestamp = new Date().toISOString();
-    const weekStartDate = getCurrentWeekMonday();
-
-    const existing = await db.entries
-        .where('user_local_id')
-        .equals(user.id!)
-        .and((entry: DayEntry) => entry.day === day.dayName && entry.week_start_date === weekStartDate)
-        .first();
-
-    const entryData = {
-        user_local_id: user.id!,
-        day: day?.dayName,
-        text: textString,
-        week_start_date: weekStartDate,
-        created_at: timestamp,
-        updated_at: timestamp
-    };
-
-    if (existing) {
-        await db.entries.update(existing.id!, {
-            text: textString,
-            updated_at: timestamp
-        });
-    } else {
-        await db.entries.add(entryData);
-    }
+const findEntry = async (userId: number, isoDate: string) => {
+    return db.entries.where('[user_local_id+date]').equals([userId, isoDate]).first();
 };
 
-export const deleteDayEntry = async (day: Date): Promise<void> => {
-    const language = getCurrentLanguage();
-    
-    const getTranslatedDayName = (dayName: string, lang: 'en' | 'jp'): string => {
-        if (lang === 'jp') {
-            const dayTranslations: Record<string, string> = {
-                'sunday': '日曜日',
-                'monday': '月曜日', 
-                'tuesday': '火曜日',
-                'wednesday': '水曜日',
-                'thursday': '木曜日',
-                'friday': '金曜日',
-                'saturday': '土曜日'
-            };
-            return dayTranslations[dayName.toLowerCase()] || dayName;
-        }
-        return dayName;
-    };
-    
-    const msg = () => {
-        if (language === 'jp') {
-            const translatedDayName = getTranslatedDayName(day.dayName, language);
-            return `${translatedDayName}のエントリを削除してもよろしいですか？この操作は元に戻せません。`;
-        }
-        return `Are you sure you want to delete the entry for ${day.dayName}? This action cannot be undone.`;
+export const getEntry = async (isoDate: string): Promise<DayEntry | undefined> => {
+    const user = await getCurrentUser();
+    return findEntry(user.id!, isoDate);
+};
+
+export const saveEntry = async (isoDate: string, text: string): Promise<void> => {
+    const textString = String(text ?? '');
+    const user = await getCurrentUser();
+    const timestamp = new Date().toISOString();
+    const existing = await findEntry(user.id!, isoDate);
+
+    if (existing) {
+        await db.entries.update(existing.id!, { text: textString, updated_at: timestamp });
+        return;
     }
 
-    if (!confirm(msg())) return;
+    await db.entries.add({
+        user_local_id: user.id!,
+        date: isoDate,
+        day: getDayInfo(isoDate).dayName,
+        text: textString,
+        created_at: timestamp,
+        updated_at: timestamp
+    });
+};
 
+export const deleteEntry = async (isoDate: string): Promise<void> => {
     const user = await getCurrentUser();
-    const weekStartDate = getCurrentWeekMonday();
+    await db.entries.where('[user_local_id+date]').equals([user.id!, isoDate]).delete();
+};
 
-    await db.entries
-        .where('user_local_id')
-        .equals(user.id!)
-        .and((entry: DayEntry) => entry.day === day.dayName && entry.week_start_date === weekStartDate)
-        .delete();
+export const getEntryDatesInRange = async (startIso: string, endIso: string): Promise<string[]> => {
+    const user = await getCurrentUser();
+    const entries = await db.entries
+        .where('[user_local_id+date]')
+        .between([user.id!, startIso], [user.id!, endIso], true, true)
+        .toArray();
+    return entries.filter((e: DayEntry) => e.text.trim() !== '').map((e: DayEntry) => e.date);
+};
+
+export const confirmDelete = (isoDate: string): boolean => {
+    const language = getCurrentLanguage();
+    const { localizedDay, formattedDate } = getDayInfo(isoDate, language);
+
+    const msg = language === 'jp'
+        ? `${formattedDate}（${localizedDay}）のエントリを削除してもよろしいですか？この操作は元に戻せません。`
+        : `Are you sure you want to delete the entry for ${localizedDay}, ${formattedDate}? This action cannot be undone.`;
+
+    return confirm(msg);
+};
+
+export const saveDayEntry = async (day: Date, text: string): Promise<void> => {
+    await saveEntry(day.isoDate, text);
+};
+
+export const deleteDayEntry = async (day: Date, { skipReload = false } = {}): Promise<boolean> => {
+    if (!confirmDelete(day.isoDate)) return false;
+
+    await deleteEntry(day.isoDate);
 
     // TODO improve this to just update the relevant part of the UI
-    window.location.reload();
+    if (!skipReload) window.location.reload();
+    return true;
 };
 
 export const getInitializedEntries = async (): Promise<Record<string, { text: string }>> => {
-    const currentDates = getWeekDates();
-    console.log('Current week dates:', currentDates);
+    const week = getWeekDates();
     const user = await getCurrentUser();
-    const weekStartDate = getCurrentWeekMonday();
 
-    // Only get entries from the current week
     const entries = await db.entries
-        .where('user_local_id')
-        .equals(user.id!)
-        .and((entry: DayEntry) => entry.week_start_date === weekStartDate)
+        .where('[user_local_id+date]')
+        .between([user.id!, week[0]!.isoDate], [user.id!, week[6]!.isoDate], true, true)
         .toArray();
 
     const initialized: Record<string, { text: string }> = {};
-
-    // Initialize weekdays - entries will be empty if not from current week
-    weekdays.forEach(day => {
-        const entry = entries.find((e: DayEntry) => e.day === day);
-        initialized[day] = { text: entry?.text || '' };
+    week.forEach(day => {
+        const entry = entries.find((e: DayEntry) => e.date === day.isoDate);
+        initialized[day.dayName] = { text: entry?.text || '' };
     });
 
     return initialized;

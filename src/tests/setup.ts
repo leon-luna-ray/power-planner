@@ -24,14 +24,6 @@ Object.defineProperty(window, 'confirm', {
   value: vi.fn(() => true),
 });
 
-// Mock location.reload
-delete (window.location as any).reload;
-Object.defineProperty(window.location, 'reload', {
-  value: vi.fn(),
-  writable: true,
-  configurable: true,
-});
-
 beforeEach(() => {
   mockIdCounter = 0;
   localStorageMock.getItem.mockClear();

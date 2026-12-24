@@ -1,376 +1,145 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
+import Dexie from 'dexie';
 import {
   initializeDatabase,
   getCurrentUser,
-  createLocalUser,
   saveDayEntry,
   deleteDayEntry,
-  getInitializedEntries
+  getInitializedEntries,
+  getEntry,
+  saveEntry,
+  deleteEntry,
+  getEntryDatesInRange
 } from '../app/api.js';
-import { db } from '../app/db.js';
-import type { DayEntry, User } from '../types/schemas.js';
+import { db, DB_NAME, legacyEntryDate } from '../app/db.js';
+import { getWeekDates, getDayInfo, getMonthGrid, addDays } from '../utils/date.js';
+import type { User } from '../types/schemas.js';
 import type { Date } from '../types/Date.js';
 
-// Helper to create a test date object
-const createTestDate = (dayName: string): Date => ({
-  date: '2024-01-01',
-  dayName,
-  formattedDate: '01-01-2024',
-  isToday: false
-});
-
-// Helper to format date as YYYY-MM-DD
-const formatDate = (date: globalThis.Date): string => {
-  return date.toISOString().split('T')[0]!;
+const week = getWeekDates();
+const thisWeek = (dayName: string): Date => {
+  const d = week.find(w => w.dayName === dayName)!;
+  return { date: d.isoDate, isoDate: d.isoDate, dayName, formattedDate: d.formattedDate, isToday: false };
 };
+const now = () => new globalThis.Date().toISOString();
 
-// Helper to get a specific Monday date
-const getSpecificMonday = (weeksFromNow: number = 0): string => {
-  const today = new globalThis.Date();
-  const dayOfWeek = today.getDay();
-  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  const monday = new globalThis.Date(today);
-  monday.setDate(today.getDate() + mondayOffset + (weeksFromNow * 7));
-  monday.setHours(0, 0, 0, 0);
-  return formatDate(monday);
-};
+describe('API', () => {
+  let testUser: User;
 
-describe('API Functions - Current Week Functionality', () => {
   beforeEach(async () => {
-    // Clear database before each test
     await db.delete();
     await db.open();
+    testUser = await getCurrentUser();
   });
 
-  describe('Database Initialization', () => {
-    it('should initialize database successfully', async () => {
-      await expect(initializeDatabase()).resolves.not.toThrow();
-    });
+  it('initializes the database', async () => {
+    await expect(initializeDatabase()).resolves.not.toThrow();
   });
 
-  describe('User Management', () => {
-    it('should create a local user when none exists', async () => {
-      const user = await getCurrentUser();
-      
-      expect(user).toBeDefined();
-      expect(user.user_id).toBe('mock-uuid-0');
-      expect(user.is_registered).toBe(false);
-      expect(user.created_at).toBeDefined();
-      expect(user.updated_at).toBeDefined();
-    });
-
-    it('should return existing user if one already exists', async () => {
-      // Create first user
-      const firstUser = await getCurrentUser();
-      
-      // Get user again
-      const secondUser = await getCurrentUser();
-      
-      expect(firstUser.id).toBe(secondUser.id);
-      expect(firstUser.user_id).toBe(secondUser.user_id);
-    });
+  it('creates a local user once and reuses it', async () => {
+    expect(testUser.user_id).toBe('mock-uuid-0');
+    expect(testUser.is_registered).toBe(false);
+    expect((await getCurrentUser()).id).toBe(testUser.id);
   });
 
-  describe('Current Week Entry Management', () => {
-    let testUser: User;
-
-    beforeEach(async () => {
-      testUser = await getCurrentUser();
-    });
-
-    it('should save a new entry for the current week', async () => {
-      const testDay = createTestDate('monday');
-      const testText = 'Test entry for Monday';
-
-      await saveDayEntry(testDay, testText);
+  describe('date-keyed entries', () => {
+    it('saves, reads, updates and deletes a past date', async () => {
+      await saveEntry('2024-03-05', 'first');
+      await saveEntry('2024-03-05', 'second');
 
       const entries = await db.entries.toArray();
       expect(entries).toHaveLength(1);
-      
-      const entry = entries[0];
-      expect(entry.user_local_id).toBe(testUser.id);
-      expect(entry.day).toBe('monday');
-      expect(entry.text).toBe(testText);
-      expect(entry.week_start_date).toBe(getSpecificMonday(0));
+      expect(entries[0]).toMatchObject({ date: '2024-03-05', day: 'tuesday', text: 'second', user_local_id: testUser.id });
+      expect((await getEntry('2024-03-05'))?.text).toBe('second');
+
+      await deleteEntry('2024-03-05');
+      expect(await getEntry('2024-03-05')).toBeUndefined();
     });
 
-    it('should update existing entry for the same day and week', async () => {
-      const testDay = createTestDate('tuesday');
-      const initialText = 'Initial entry';
-      const updatedText = 'Updated entry';
+    it('lists dates with non-empty notes in a range', async () => {
+      await saveEntry('2024-02-28', 'outside');
+      await saveEntry('2024-03-01', 'a');
+      await saveEntry('2024-03-15', '   ');
+      await saveEntry('2024-03-31', 'b');
 
-      // Save initial entry
-      await saveDayEntry(testDay, initialText);
-      
-      // Update the same entry
-      await saveDayEntry(testDay, updatedText);
-
-      const entries = await db.entries.toArray();
-      expect(entries).toHaveLength(1);
-      
-      const entry = entries[0];
-      expect(entry.text).toBe(updatedText);
-      expect(entry.day).toBe('tuesday');
-    });
-
-    it('should create separate entries for different weeks', async () => {
-      const testDay = createTestDate('wednesday');
-      
-      // Mock getCurrentWeekMonday to return last week's Monday
-      const lastWeekMonday = getSpecificMonday(-1);
-      
-      // Manually insert an entry for last week
-      await db.entries.add({
-        user_local_id: testUser.id!,
-        day: 'wednesday',
-        text: 'Last week entry',
-        week_start_date: lastWeekMonday,
-        created_at: new globalThis.Date().toISOString(),
-        updated_at: new globalThis.Date().toISOString()
-      });
-
-      // Save entry for current week
-      await saveDayEntry(testDay, 'Current week entry');
-
-      const entries = await db.entries.toArray();
-      expect(entries).toHaveLength(2);
-      
-      const currentWeekEntry = entries.find((e: DayEntry) => e.week_start_date === getSpecificMonday(0));
-      const lastWeekEntry = entries.find((e: DayEntry) => e.week_start_date === lastWeekMonday);
-      
-      expect(currentWeekEntry?.text).toBe('Current week entry');
-      expect(lastWeekEntry?.text).toBe('Last week entry');
+      expect(await getEntryDatesInRange('2024-03-01', '2024-03-31')).toEqual(['2024-03-01', '2024-03-31']);
     });
   });
 
-  describe('Entry Retrieval - Current Week Only', () => {
-    let testUser: User;
-
-    beforeEach(async () => {
-      testUser = await getCurrentUser();
-    });
-
-    it('should return only entries from the current week', async () => {
-      const currentWeekMonday = getSpecificMonday(0);
-      const lastWeekMonday = getSpecificMonday(-1);
-      const nextWeekMonday = getSpecificMonday(1);
-
-      // Add entries for different weeks
-      const entriesToAdd = [
-        {
-          user_local_id: testUser.id!,
-          day: 'monday',
-          text: 'Last week Monday',
-          week_start_date: lastWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        },
-        {
-          user_local_id: testUser.id!,
-          day: 'monday',
-          text: 'Current week Monday',
-          week_start_date: currentWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        },
-        {
-          user_local_id: testUser.id!,
-          day: 'tuesday',
-          text: 'Current week Tuesday',
-          week_start_date: currentWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        },
-        {
-          user_local_id: testUser.id!,
-          day: 'monday',
-          text: 'Next week Monday',
-          week_start_date: nextWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        }
-      ];
-
-      await db.entries.bulkAdd(entriesToAdd);
-
-      const initializedEntries = await getInitializedEntries();
-
-      // Should only have current week entries
-      expect(initializedEntries.monday?.text).toBe('Current week Monday');
-      expect(initializedEntries.tuesday?.text).toBe('Current week Tuesday');
-      expect(initializedEntries.wednesday?.text).toBe(''); // Empty for days without entries
-      expect(initializedEntries.thursday?.text).toBe('');
-      expect(initializedEntries.friday?.text).toBe('');
-      expect(initializedEntries.saturday?.text).toBe('');
-      expect(initializedEntries.sunday?.text).toBe('');
-    });
-
-    it('should initialize all weekdays with empty text when no entries exist', async () => {
-      const initializedEntries = await getInitializedEntries();
-
-      const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      
-      weekdays.forEach(day => {
-        expect(initializedEntries[day]).toBeDefined();
-        expect(initializedEntries[day]?.text).toBe('');
-      });
-    });
-
-    it('should not show entries from previous weeks even if they exist', async () => {
-      const lastWeekMonday = getSpecificMonday(-1);
-      
-      // Add entries for last week
-      const lastWeekEntries = [
-        {
-          user_local_id: testUser.id!,
-          day: 'monday',
-          text: 'Old Monday entry',
-          week_start_date: lastWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        },
-        {
-          user_local_id: testUser.id!,
-          day: 'friday',
-          text: 'Old Friday entry',
-          week_start_date: lastWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        }
-      ];
-
-      await db.entries.bulkAdd(lastWeekEntries);
-
-      const initializedEntries = await getInitializedEntries();
-
-      // All days should be empty since no current week entries exist
-      const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      weekdays.forEach(day => {
-        expect(initializedEntries[day]?.text).toBe('');
-      });
-    });
-  });
-
-  describe('Entry Deletion', () => {
-    let testUser: User;
-
-    beforeEach(async () => {
-      testUser = await getCurrentUser();
-    });
-
-    it('should delete entry for the current week only', async () => {
-      const currentWeekMonday = getSpecificMonday(0);
-      const lastWeekMonday = getSpecificMonday(-1);
-
-      // Add entries for current and last week
-      const entriesToAdd = [
-        {
-          user_local_id: testUser.id!,
-          day: 'monday',
-          text: 'Last week Monday',
-          week_start_date: lastWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        },
-        {
-          user_local_id: testUser.id!,
-          day: 'monday',
-          text: 'Current week Monday',
-          week_start_date: currentWeekMonday,
-          created_at: new globalThis.Date().toISOString(),
-          updated_at: new globalThis.Date().toISOString()
-        }
-      ];
-
-      await db.entries.bulkAdd(entriesToAdd);
-
-      // Delete current week Monday entry
-      const testDay = createTestDate('monday');
-      await deleteDayEntry(testDay);
-
-      const remainingEntries = await db.entries.toArray();
-      expect(remainingEntries).toHaveLength(1);
-      expect(remainingEntries[0].week_start_date).toBe(lastWeekMonday);
-      expect(remainingEntries[0].text).toBe('Last week Monday');
-    });
-
-    it('should not delete entries from other weeks', async () => {
-      const lastWeekMonday = getSpecificMonday(-1);
-      
-      // Add entry for last week only
-      await db.entries.add({
-        user_local_id: testUser.id!,
-        day: 'monday',
-        text: 'Last week Monday',
-        week_start_date: lastWeekMonday,
-        created_at: new globalThis.Date().toISOString(),
-        updated_at: new globalThis.Date().toISOString()
-      });
-
-      // Try to delete Monday (should not affect last week's entry)
-      const testDay = createTestDate('monday');
-      await deleteDayEntry(testDay);
-
-      const remainingEntries = await db.entries.toArray();
-      expect(remainingEntries).toHaveLength(1);
-      expect(remainingEntries[0].text).toBe('Last week Monday');
-    });
-  });
-
-  describe('Week Boundary Behavior', () => {
-    let testUser: User;
-
-    beforeEach(async () => {
-      testUser = await getCurrentUser();
-    });
-
-    it('should correctly identify the current week Monday', async () => {
-      // Test with various dates to ensure Monday calculation is correct
-      const testCases = [
-        new globalThis.Date('2024-01-01'), // Monday
-        new globalThis.Date('2024-01-02'), // Tuesday
-        new globalThis.Date('2024-01-06'), // Saturday
-        new globalThis.Date('2024-01-07'), // Sunday
-      ];
-
-      testCases.forEach(testDate => {
-        const dayOfWeek = testDate.getDay();
-        const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-        const expectedMonday = new globalThis.Date(testDate);
-        expectedMonday.setDate(testDate.getDate() + mondayOffset);
-        expectedMonday.setHours(0, 0, 0, 0);
-        
-        const expectedMondayStr = formatDate(expectedMonday);
-        
-        // This tests the internal logic - the actual Monday calculation happens in getCurrentWeekMonday
-        expect(expectedMonday.getDay()).toBe(1); // Monday should be day 1
-      });
-    });
-
-    it('should handle week transitions correctly', async () => {
-      // Save an entry for the current week
-      const testDay = createTestDate('wednesday');
-      await saveDayEntry(testDay, 'Current week entry');
-
-      // Verify it's saved with the correct week start date
+  describe('current week wrappers', () => {
+    it('saveDayEntry stores the real date', async () => {
+      await saveDayEntry(thisWeek('monday'), 'Monday note');
       const entries = await db.entries.toArray();
-      expect(entries).toHaveLength(1);
-      expect(entries[0].week_start_date).toBe(getSpecificMonday(0));
-
-      // Simulate manual entry for next week to test isolation
-      const nextWeekMonday = getSpecificMonday(1);
-      await db.entries.add({
-        user_local_id: testUser.id!,
-        day: 'wednesday',
-        text: 'Next week entry',
-        week_start_date: nextWeekMonday,
-        created_at: new globalThis.Date().toISOString(),
-        updated_at: new globalThis.Date().toISOString()
-      });
-
-      // getInitializedEntries should only return current week
-      const initializedEntries = await getInitializedEntries();
-      expect(initializedEntries.wednesday?.text).toBe('Current week entry');
+      expect(entries[0]).toMatchObject({ date: week[0]!.isoDate, text: 'Monday note' });
     });
+
+    it('getInitializedEntries only returns this week', async () => {
+      await saveEntry(addDays(week[0]!.isoDate, -7), 'last week');
+      await saveEntry(addDays(week[0]!.isoDate, 7), 'next week');
+      await saveDayEntry(thisWeek('tuesday'), 'this week');
+
+      const initialized = await getInitializedEntries();
+      expect(initialized.monday?.text).toBe('');
+      expect(initialized.tuesday?.text).toBe('this week');
+      expect(Object.keys(initialized)).toHaveLength(7);
+    });
+
+    it('deleteDayEntry removes only that date', async () => {
+      await saveEntry(addDays(week[0]!.isoDate, -7), 'last week monday');
+      await saveDayEntry(thisWeek('monday'), 'this monday');
+
+      expect(await deleteDayEntry(thisWeek('monday'), { skipReload: true })).toBe(true);
+
+      const remaining = await db.entries.toArray();
+      expect(remaining).toHaveLength(1);
+      expect(remaining[0]!.text).toBe('last week monday');
+    });
+  });
+});
+
+describe('v1 → v2 migration', () => {
+  it('maps legacy week_start_date + day to a date, fixing Sunday-stored Mondays', () => {
+    expect(legacyEntryDate('2024-01-01', 'monday')).toBe('2024-01-01');
+    expect(legacyEntryDate('2024-01-01', 'sunday')).toBe('2024-01-07');
+    // UTC+ zones wrote the Sunday before
+    expect(legacyEntryDate('2023-12-31', 'wednesday')).toBe('2024-01-03');
+  });
+
+  it('upgrades an existing v1 database', async () => {
+    db.close();
+    await Dexie.delete(DB_NAME);
+
+    const v1 = new Dexie(DB_NAME);
+    v1.version(1).stores({
+      users: '++id, user_id, email, is_registered, created_at',
+      userSettings: '++id, user_local_id, created_at',
+      entries: '++id, user_local_id, day, text, created_at, updated_at'
+    });
+    await v1.table('entries').bulkAdd([
+      { user_local_id: 1, day: 'friday', text: 'utc-', week_start_date: '2024-01-01', created_at: now(), updated_at: now() },
+      { user_local_id: 1, day: 'monday', text: 'utc+', week_start_date: '2023-12-31', created_at: now(), updated_at: now() }
+    ]);
+    v1.close();
+
+    await db.open();
+    const entries = await db.entries.orderBy('id').toArray();
+    expect(entries.map(e => e.date)).toEqual(['2024-01-05', '2024-01-01']);
+    expect((await db.entries.where('[user_local_id+date]').equals([1, '2024-01-01']).first())?.text).toBe('utc+');
+  });
+});
+
+describe('date utils', () => {
+  it('getDayInfo describes any date', () => {
+    expect(getDayInfo('2024-03-05')).toEqual({
+      isoDate: '2024-03-05', dayName: 'tuesday', localizedDay: 'tuesday', formattedDate: '03-05-2024'
+    });
+    expect(getDayInfo('2024-03-05', 'jp').formattedDate).toBe('2024年03月05日');
+  });
+
+  it('getMonthGrid is Monday-first and padded to full weeks', () => {
+    const grid = getMonthGrid(2024, 1); // Feb 2024 starts on a Thursday
+    expect(grid.slice(0, 4)).toEqual([null, null, null, '2024-02-01']);
+    expect(grid.length % 7).toBe(0);
+    expect(grid.filter(Boolean)).toHaveLength(29);
   });
 });
