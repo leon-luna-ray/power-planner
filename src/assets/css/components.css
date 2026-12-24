@@ -21,7 +21,27 @@
 }
 
 .file-btn.active .file-btn-indicator {
-    @apply z-0 bg-magenta rounded-full w-[42px] h-[42px] absolute top-0 left-0 translate-x-[-5px] translate-y-[-3px];
+    @apply z-0 bg-magenta rounded-full w-[52px] h-[52px] absolute top-0 left-0 translate-x-[-6px] translate-y-[-5px];
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .file-btn-icon {
+        transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .file-btn button:hover .file-btn-icon,
+    .file-btn button:focus-visible .file-btn-icon {
+        transform: translateY(-4px) scale(1.1);
+    }
+
+    .file-btn button:active .file-btn-icon {
+        transform: scale(0.95);
+    }
+}
+
+.file-btn-label {
+    @apply lowercase text-[0.85rem] font-[400] text-white;
+    text-shadow: 1px 1px 0 #000, 0 0 3px #000;
 }
 
 .title-bar {
@@ -59,6 +79,14 @@
     @apply px-[10px] py-[2px] text-left;
 }
 
+.menu-label {
+    @apply inline-block;
+}
+
+.menu-label:lang(en)::first-letter {
+    text-decoration: underline;
+}
+
 .menu-item:hover,
 .menu-item.open {
     @apply bg-navy text-white;
@@ -68,6 +96,18 @@
     @apply absolute top-full left-0 mt-[2px] w-[232px] p-[8px] bg-light-gray text-black text-[0.85rem] text-left;
     border: 2px outset #c0c0c0;
     box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.menu-dropdown.compact {
+    @apply w-[max-content] p-[2px];
+}
+
+.menu-option {
+    @apply flex w-full items-center whitespace-nowrap;
+}
+
+.menu-check {
+    @apply w-[18px] shrink-0;
 }
 
 .menu-dropdown-label {

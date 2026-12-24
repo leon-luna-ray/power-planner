@@ -8,6 +8,7 @@ import {
 } from "@/utils/date.ts";
 import { getQueryParam, setQueryParam, removeQueryParam } from "@/utils/query.ts";
 import { getCurrentLanguage, setLanguage } from "@/utils/language.ts";
+import type { Locale } from '@/utils/date.ts';
 import type { Weekday } from '@/types/Date.ts';
 
 type OpenedNote = ReturnType<typeof getDayInfo> & { text: string };
@@ -31,7 +32,8 @@ const content = {
         deleteBtn: 'Delete',
         saveBtn: 'Save',
         fileMenu: 'File',
-        openDate: 'Open date…'
+        openDate: 'Open date…',
+        optionsMenu: 'Options'
     },
     jp: {
         title: 'パワープランナー',
@@ -43,9 +45,15 @@ const content = {
         deleteBtn: '削除',
         saveBtn: '保存',
         fileMenu: 'ファイル',
-        openDate: '日付を開く…'
+        openDate: '日付を開く…',
+        optionsMenu: 'オプション'
     }
 } as const;
+
+const languageOptions: { code: Locale; label: string }[] = [
+    { code: 'en', label: '🇺🇸 English' },
+    { code: 'jp', label: '🇯🇵 日本語' },
+];
 
 const initializeContentForLanguage = (lang: 'en' | 'jp') => {
     const selectedContent = content[lang];
@@ -62,6 +70,7 @@ const initializeContentForLanguage = (lang: 'en' | 'jp') => {
         saveBtn: selectedContent.saveBtn,
         fileMenu: selectedContent.fileMenu,
         openDate: selectedContent.openDate,
+        optionsMenu: selectedContent.optionsMenu,
         day: getLocalizedDay(lang),
         date: getLocalizedDate(lang),
         weekdays: getWeekDates(lang)
@@ -88,6 +97,8 @@ const store = Alpine.reactive({
         saturday: false
     },
     isFileMenuOpen: false,
+    isLanguageMenuOpen: false,
+    languageOptions,
     calendarMonth: { year: now.getFullYear(), month: now.getMonth() },
     calendarNoteDates: [] as string[],
     openedNotes: [] as OpenedNote[],
@@ -113,6 +124,12 @@ const store = Alpine.reactive({
     },
     closeFileMenu() {
         this.isFileMenuOpen = false;
+    },
+    toggleLanguageMenu() {
+        this.isLanguageMenuOpen = !this.isLanguageMenuOpen;
+    },
+    closeLanguageMenu() {
+        this.isLanguageMenuOpen = false;
     },
     shiftMonth(delta: number) {
         const d = new Date(this.calendarMonth.year, this.calendarMonth.month + delta, 1);
@@ -205,8 +222,10 @@ const store = Alpine.reactive({
             setQueryParam('day', day);
         }
     },
-    handleLanguageChange() {
-        const newLang = this.currentLanguage === "en" ? "jp" : "en";
+    selectLanguage(newLang: Locale) {
+        this.closeLanguageMenu();
+        if (newLang === this.currentLanguage) return;
+
         this.currentLanguage = newLang;
         this.htmlLangCode = newLang === 'en' ? 'en-US' : 'ja-JP';
 
@@ -221,6 +240,7 @@ const store = Alpine.reactive({
         this.saveBtn = newContent.saveBtn;
         this.fileMenu = newContent.fileMenu;
         this.openDate = newContent.openDate;
+        this.optionsMenu = newContent.optionsMenu;
 
         this.day = getLocalizedDay(newLang);
         this.date = getLocalizedDate(newLang);

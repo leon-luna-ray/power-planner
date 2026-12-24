@@ -33,12 +33,12 @@
                 <p x-text="$store.data.label"></p>
               </div>
               <!-- Menu bar -->
-              <nav class="menu-bar" x-data @keydown.escape.window="$store.data.closeFileMenu()">
+              <nav class="menu-bar" x-data @keydown.escape.window="$store.data.closeFileMenu(); $store.data.closeLanguageMenu()">
                 <div class="relative" @click.outside="$store.data.closeFileMenu()">
                   <button class="menu-item" :class="{ 'open': $store.data.isFileMenuOpen }"
                     x-on:click="$store.data.toggleFileMenu()" aria-haspopup="true"
                     :aria-expanded="$store.data.isFileMenuOpen">
-                    <span x-text="$store.data.fileMenu"></span>
+                    <span class="menu-label" x-text="$store.data.fileMenu"></span>
                   </button>
                   <!-- Calendar dropdown -->
                   <div class="menu-dropdown" x-show="$store.data.isFileMenuOpen" x-transition.origin.top.left x-cloak>
@@ -67,26 +67,37 @@
                     </div>
                   </div>
                 </div>
-              </nav>
-              <!-- Language button -->
-              <div class="flex-col-1 text-center py-[2rem] relative">
-                <div class="flex justify-end absolute top-0 right-0 pt-[8px]">
-                  <button class="" x-on:click="$store.data.handleLanguageChange()">
-                    <span :class="{'underline': $store.data.currentLanguage === 'en'}">🇺🇸</span>
-                    <span :class="{'underline': $store.data.currentLanguage === 'jp'}">🇯🇵</span>
-                    <span x-text="$store.data.currentLanguage === 'en' ? 'en' : 'jp'"></span>
+                <!-- Options dropdown -->
+                <div class="relative" @click.outside="$store.data.closeLanguageMenu()">
+                  <button class="menu-item" :class="{ 'open': $store.data.isLanguageMenuOpen }"
+                    x-on:click="$store.data.toggleLanguageMenu()" aria-haspopup="true"
+                    :aria-expanded="$store.data.isLanguageMenuOpen">
+                    <span class="menu-label" x-text="$store.data.optionsMenu"></span>
                   </button>
+                  <div class="menu-dropdown compact" x-show="$store.data.isLanguageMenuOpen"
+                    x-transition.origin.top.left x-cloak>
+                    <template x-for="option in $store.data.languageOptions" :key="option.code">
+                      <button class="menu-item menu-option" x-on:click="$store.data.selectLanguage(option.code)"
+                        :aria-current="option.code === $store.data.currentLanguage">
+                        <span class="menu-check" aria-hidden="true"
+                          x-text="option.code === $store.data.currentLanguage ? '✓' : ''"></span>
+                        <span x-text="option.label"></span>
+                      </button>
+                    </template>
+                  </div>
                 </div>
+              </nav>
+              <div class="flex-col-1 text-center py-[2rem] relative">
                 <!-- Main Title -->
                 <div class="lg:flex-col-1 text-center">
                   <div class="logo-text grid grid-cols-2 md:flex gap-[0.5rem] items-center justify-center">
                     <div class="hidden md:flex justify-end items-center">
-                      <p>╔══</p>
+                      <p lang="en" aria-hidden="true">╔══</p>
                     </div>
                     <h1 class="uppercase px-[1rem] order-first md:order-none col-span-2" x-text="$store.data.logoText">
                     </h1>
                     <div class="hidden md:flex justify-start items-center">
-                      <p>══╗</p>
+                      <p lang="en" aria-hidden="true">══╗</p>
                     </div>
                   </div>
                 </div>
@@ -96,7 +107,7 @@
                 </div>
               </div>
               <!-- Datetime -->
-              <div class="flex justify-center items-center mb-[180px] md:mb-[120px]">
+              <div class="flex justify-center items-center mb-[24px] md:mb-[44px]">
                 <div
                   class="px-[1rem] py-[0.5rem] flex flex-col md:flex-row gap-x-[8px] justify-center items-center bg-gradient-glow font-secondary tracking-[-1px] font-bold text-[1.25rem]">
                   <p class="uppercase" x-text="$store.data.today"></p>
@@ -105,9 +116,9 @@
                 </div>
               </div>
               <!-- File menu -->
-              <div class="absolute bottom-0 left-0 w-full">
+              <div class="-mx-[1.25rem] -mb-[20px]">
                 <ul
-                  class="flex items-center justify-center gap-x-[2rem] gap-y-[1rem] bg-gradient-gray py-[1rem] md:max-h-[88px] flex-wrap px-[2rem] lg:px-0">
+                  class="flex items-center justify-center gap-x-[2rem] gap-y-[1rem] py-[1rem] flex-wrap px-[2rem] lg:px-0">
                   <!-- Menu Items -->
                   <template x-for="day in $store.data.weekdays">
                     <li :key="day.dayName" class="file-btn"
@@ -115,11 +126,11 @@
                       <button class="flex flex-col items-center gap-y-[0.25rem]"
                         x-on:click="$store.data.toggleDayPanel(day.dayName)"
                         x-bind:aria-label="`Open file menu for ${day.dayName}`">
-                        <div class="flex flex-col items-center gap-y-[0.25rem] [&_*]:z-1 relative">
+                        <div class="file-btn-icon flex flex-col items-center gap-y-[0.25rem] [&_*]:z-1 relative">
                           <div class="file-btn-indicator" aria-hidden="true"></div>
-                          <img src="./src/assets/images/icons/icon-exe.svg" alt="File menu icon">
+                          <img class="w-[40px] h-[40px]" src="./src/assets/images/icons/icon-exe.svg" alt="File menu icon">
                         </div>
-                        <p class="lowercase text-[0.85rem] font-[400]" x-text="day.localizedDay"></p>
+                        <p class="file-btn-label" x-text="day.localizedDay"></p>
                       </button>
                     </li>
                   </template>
