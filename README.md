@@ -44,8 +44,8 @@ Run the tests with `yarn test`.
 
 ## Links
 
-- Live site: [https://power-planner.rayluna.dev/](https://power-planner.rayluna.dev/)
-- Backup: [https://power-planner.pages.dev/](https://power-planner.pages.dev/)
+- URL: [https://power-planner.rayluna.dev/](https://power-planner.rayluna.dev/)
+- App: [https://power-planner.pages.dev/](https://power-planner.pages.dev/)
 - Repo: [https://github.com/leon-luna-ray/power-planner](https://github.com/leon-luna-ray/power-planner)
 - About: [https://rayluna.dev/projects/power-planner](https://rayluna.dev/projects/power-planner)
 
