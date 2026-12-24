@@ -83,7 +83,7 @@
     @apply inline-block;
 }
 
-.menu-label:lang(en)::first-letter {
+.menu-label::first-letter {
     text-decoration: underline;
 }
 
