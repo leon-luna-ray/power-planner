@@ -87,41 +87,41 @@
                   </div>
                 </div>
               </nav>
-              <div class="flex-col-1 text-center py-[2rem] relative">
+              <div class="flex-col-1 text-center pt-[1.25rem] pb-[0.75rem] md:py-[2rem] relative">
                 <!-- Main Title -->
                 <div class="lg:flex-col-1 text-center">
                   <div class="logo-text grid grid-cols-2 md:flex gap-[0.5rem] items-center justify-center">
-                    <div class="hidden md:flex justify-end items-center">
+                    <div class="hidden lg:flex justify-end items-center">
                       <p lang="en" aria-hidden="true">╔══</p>
                     </div>
-                    <h1 class="uppercase px-[1rem] order-first md:order-none col-span-2" x-text="$store.data.logoText">
+                    <h1 class="uppercase md:px-[1rem] order-first md:order-none col-span-2" x-text="$store.data.logoText">
                     </h1>
-                    <div class="hidden md:flex justify-start items-center">
+                    <div class="hidden lg:flex justify-start items-center">
                       <p lang="en" aria-hidden="true">══╗</p>
                     </div>
                   </div>
                 </div>
                 <!-- Subtitle -->
                 <div class="flex justify-center items-center">
-                  <h2 class="triangle-icons subtitle-text px-[1rem]" x-text="$store.data.subtitle"></h2>
+                  <h2 class="triangle-icons subtitle-text md:px-[1rem]" x-text="$store.data.subtitle"></h2>
                 </div>
               </div>
               <!-- Datetime -->
-              <div class="flex justify-center items-center mb-[24px] md:mb-[44px]">
+              <div class="flex justify-center items-center mb-[12px] md:mb-[44px]">
                 <div
-                  class="px-[1rem] py-[0.5rem] flex flex-col md:flex-row gap-x-[8px] justify-center items-center bg-gradient-glow font-secondary tracking-[-1px] font-bold text-[1.25rem]">
+                  class="px-[1rem] py-[0.5rem] flex flex-wrap md:flex-nowrap gap-x-[8px] justify-center items-center bg-gradient-glow font-secondary tracking-[-1px] font-bold text-[1.125rem] md:text-[1.25rem]">
                   <p class="uppercase" x-text="$store.data.today"></p>
                   <p id="currentDay" class="lead capitalize" x-text="$store.data.day"></p>
-                  <p id="currentDate" class="lead" x-text="$store.data.date"></p>
+                  <p id="currentDate" class="lead basis-full md:basis-auto text-center" x-text="$store.data.date"></p>
                 </div>
               </div>
               <!-- File menu -->
-              <div class="-mx-[1.25rem] -mb-[20px]">
+              <div class="-mx-[0.75rem] md:-mx-[1.25rem] -mb-[12px] md:-mb-[20px]">
                 <ul
-                  class="flex items-center justify-center gap-x-[2rem] gap-y-[1rem] py-[1rem] flex-wrap px-[2rem] lg:px-0">
+                  class="flex items-center justify-center md:gap-x-[2rem] gap-y-[0.75rem] md:gap-y-[1rem] py-[0.75rem] md:py-[1rem] flex-wrap px-[0.25rem] md:px-[2rem] lg:px-0">
                   <!-- Menu Items -->
                   <template x-for="day in $store.data.weekdays">
-                    <li :key="day.dayName" class="file-btn"
+                    <li :key="day.dayName" class="file-btn basis-1/4 md:basis-auto flex justify-center"
                       :class="{ 'active' : $store.data.isDayPanelOpen[day.dayName] }">
                       <button class="flex flex-col items-center gap-y-[0.25rem]"
                         x-on:click="$store.data.toggleDayPanel(day.dayName)"
@@ -157,7 +157,7 @@
                         <p class="label-text text-[1.125rem] font-[900]" x-text="note.localizedDay"></p>
                         <p class="label-text text-[1.125rem] font-[900]" x-text="note.formattedDate"></p>
                       </div>
-                      <textarea class="p-[1rem] min-h-[272px] border-beveled-aqua bg-black text-white"
+                      <textarea class="p-[0.75rem] md:p-[1rem] min-h-[272px] border-beveled-aqua bg-black text-white"
                         x-model="note.text"></textarea>
                     </div>
                     <div class="flex items-center justify-end gap-x-[0.85rem]">
@@ -189,7 +189,7 @@
                         <p class="label-text text-[1.125rem] font-[900] " x-text="day.localizedDay"></p>
                         <p class="label-text text-[1.125rem] font-[900]" x-text="day.formattedDate"></p>
                       </div>
-                      <textarea class="p-[1rem] min-h-[272px] border-beveled-aqua bg-black text-white"
+                      <textarea class="p-[0.75rem] md:p-[1rem] min-h-[272px] border-beveled-aqua bg-black text-white"
                         x-model="entries[day.dayName].text"></textarea>
                     </div>
                     <!-- Save/delete buttons -->

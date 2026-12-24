@@ -40,7 +40,7 @@
 }
 
 .file-btn-label {
-    @apply lowercase text-[0.85rem] font-[400] text-white;
+    @apply lowercase text-[0.8rem] md:text-[0.85rem] font-[400] text-white;
     text-shadow: 1px 1px 0 #000, 0 0 3px #000;
 }
 
@@ -54,7 +54,7 @@
 
 
 .widget {
-    @apply border-beveled bg-gradient-to-r from-teal to-aqua relative pt-[40px] pb-[20px] px-[1.25rem] bg-texture-window-aqua;
+    @apply border-beveled bg-gradient-to-r from-teal to-aqua relative pt-[40px] pb-[12px] md:pb-[20px] px-[0.75rem] md:px-[1.25rem] bg-texture-window-aqua;
 }
 
 .widget.past {
@@ -70,7 +70,7 @@
 }
 
 .menu-bar {
-    @apply relative z-20 -mx-[1.25rem] flex items-center gap-x-[2px] px-[6px] py-[2px] bg-light-gray text-black font-secondary text-[0.9rem];
+    @apply relative z-20 -mx-[0.75rem] md:-mx-[1.25rem] flex items-center gap-x-[2px] px-[6px] py-[2px] bg-light-gray text-black font-secondary text-[0.9rem];
     border-bottom: 2px solid #808080;
     box-shadow: inset 0 -1px 0 #fff;
 }

@@ -30,7 +30,7 @@ button, .btn {
 }
 
 .logo-text {
-    @apply text-[2.8rem] text-aqua tracking-[2px];
+    @apply text-[clamp(1.25rem,6.8vw,2.8rem)] text-aqua tracking-[1px] md:tracking-[2px];
     text-shadow: 
         0 1px 0 var(--color-gray),
         0 2px 0 #000,
@@ -38,5 +38,5 @@ button, .btn {
 }
 
 .subtitle-text {
-    @apply text-magenta font-auxiliary uppercase font-[900] text-[2.4rem] tracking-[-1px] leading-[120%];
+    @apply text-magenta font-auxiliary uppercase font-[900] text-[clamp(1.2rem,6.4vw,2.4rem)] tracking-[-0.5px] md:tracking-[-1px] leading-[120%];
 }
