@@ -13,7 +13,16 @@
 }
 
 .close-window-btn {
-    @apply w-[12px] h-[12px] bg-red;
+    @apply relative w-[12px] h-[12px] bg-red;
+}
+
+.close-window-btn::after {
+    @apply absolute -inset-[6px];
+    content: '';
+}
+
+.save-status {
+    @apply px-[8px] bg-light-gray text-black;
 }
 
 .file-btn {

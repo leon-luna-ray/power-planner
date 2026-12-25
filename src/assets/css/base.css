@@ -1,5 +1,11 @@
 body {
-    @apply underline-offset-2 font-secondary;
+    @apply underline-offset-2 font-secondary bg-blue-midnight;
+}
+
+:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px #fff;
 }
 
 h1,
