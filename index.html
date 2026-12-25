@@ -1,27 +1,36 @@
 <!DOCTYPE html>
-<html x-bind:lang="$store.data.htmlLangCode" x-data>
+<html lang="en" x-bind:lang="$store.data.htmlLangCode" x-data>
 
 <head>
-  <title x-text="$store.data.title"></title>
   <meta charset="UTF-8" />
+  <title x-text="$store.data.title">Power Planner 95 | Retro Weekly Planner</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-  <meta name="description" x-bind:content="$store.data.description" />
+  <meta name="description" content="A Windows 95-style weekly planner. Open a window for each day, write your notes and find them again on the calendar. Saved in your browser." x-bind:content="$store.data.description" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <link rel="canonical" href="https://power-planner.rayluna.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Power Planner" />
+  <meta property="og:url" content="https://power-planner.rayluna.app/" />
+  <meta property="og:title" content="Power Planner 95 | Retro Weekly Planner" />
+  <meta property="og:description" content="A Windows 95-style weekly planner. Open a window for each day, write your notes and find them again on the calendar. Saved in your browser." />
+  <meta property="og:image" content="https://power-planner.rayluna.app/images/share.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Power Planner 95, a retro window with an icon for each day of the week" />
+  <meta name="twitter:card" content="summary_large_image" />
   <!-- Favicons -->
-  <link rel="icon" href="/favions/favicon.ico" type="image/x-icon">
-  <link rel="icon" href="/favions/favicon-16x16.png" sizes="16x16" type="image/png">
-  <link rel="icon" href="/favions/favicon-32x32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="/favions/apple-touch-icon.png">
-  <link rel="icon" href="/favions/android-chrome-192x192.png" sizes="192x192" type="image/png">
-  <link rel="icon" href="/favions/android-chrome-512x512.png" sizes="512x512" type="image/png">
-  <link rel="manifest" href="/favions/site.webmanifest">
+  <link rel="icon" href="/favicons/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/favicons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Power Planner" />
+  <link rel="manifest" href="/favicons/site.webmanifest">
   <script type="module" src="/src/main.ts"></script>
 </head>
 
 <body>
   <div class="h-screen flex flex-col justify-between">
-    <div class="bg-gradient-animation h-full w-full fixed top-0 left-0"></div>
-    <div class="bg-grid-overlay h-full w-full fixed top-0 left-0"></div>
+    <div class="bg-gradient-animation h-full w-full fixed top-0 left-0" aria-hidden="true"></div>
+    <div class="bg-grid-overlay h-full w-full fixed top-0 left-0" aria-hidden="true"></div>
     <div class="scanline-effect" aria-hidden="true"></div>
     <main>
       <div class="window flex flex-col gap-y-[1.25rem]">
@@ -34,9 +43,10 @@
               </div>
               <!-- Menu bar -->
               <nav class="menu-bar" x-data @keydown.escape.window="$store.data.closeFileMenu(); $store.data.closeLanguageMenu()">
-                <div class="relative" @click.outside="$store.data.closeFileMenu()">
-                  <button class="menu-item" :class="{ 'open': $store.data.isFileMenuOpen }"
-                    x-on:click="$store.data.toggleFileMenu()" aria-haspopup="true"
+                <div class="relative" @click.outside="$store.data.closeFileMenu()"
+                  @keydown.escape="if ($store.data.isFileMenuOpen) $refs.fileToggle.focus()">
+                  <button x-ref="fileToggle" class="menu-item" :class="{ 'open': $store.data.isFileMenuOpen }"
+                    x-on:click="$store.data.toggleFileMenu()"
                     :aria-expanded="$store.data.isFileMenuOpen">
                     <span class="menu-label" x-text="$store.data.fileMenu"></span>
                   </button>
@@ -44,9 +54,9 @@
                   <div class="menu-dropdown" x-show="$store.data.isFileMenuOpen" x-transition.origin.top.left x-cloak>
                     <p class="menu-dropdown-label" x-text="$store.data.openDate"></p>
                     <div class="flex items-center justify-between mb-[6px]">
-                      <button class="btn cal-nav" x-on:click="$store.data.shiftMonth(-1)" aria-label="Previous month">◀</button>
-                      <p class="font-bold" x-text="$store.data.calendarLabel"></p>
-                      <button class="btn cal-nav" x-on:click="$store.data.shiftMonth(1)" aria-label="Next month">▶</button>
+                      <button class="btn cal-nav" x-on:click="$store.data.shiftMonth(-1)" x-bind:aria-label="$store.data.previousMonth">◀</button>
+                      <p class="font-bold" aria-live="polite" x-text="$store.data.calendarLabel"></p>
+                      <button class="btn cal-nav" x-on:click="$store.data.shiftMonth(1)" x-bind:aria-label="$store.data.nextMonth">▶</button>
                     </div>
                     <div class="grid grid-cols-7 gap-[2px] text-center">
                       <template x-for="label in $store.data.calendarWeekdays" :key="label">
@@ -61,23 +71,24 @@
                               'has-note': $store.data.calendarNoteDates.includes(cell),
                               'selected': $store.data.openedNotes.some(n => n.isoDate === cell)
                             }"
-                            :aria-label="cell" x-text="cell ? Number(cell.slice(8)) : ''"></button>
+                            :aria-label="cell && $store.data.calendarDayLabel(cell)" x-text="cell ? Number(cell.slice(8)) : ''"></button>
                         </div>
                       </template>
                     </div>
                   </div>
                 </div>
                 <!-- Options dropdown -->
-                <div class="relative" @click.outside="$store.data.closeLanguageMenu()">
-                  <button class="menu-item" :class="{ 'open': $store.data.isLanguageMenuOpen }"
-                    x-on:click="$store.data.toggleLanguageMenu()" aria-haspopup="true"
+                <div class="relative" @click.outside="$store.data.closeLanguageMenu()"
+                  @keydown.escape="if ($store.data.isLanguageMenuOpen) $refs.optionsToggle.focus()">
+                  <button x-ref="optionsToggle" class="menu-item" :class="{ 'open': $store.data.isLanguageMenuOpen }"
+                    x-on:click="$store.data.toggleLanguageMenu()"
                     :aria-expanded="$store.data.isLanguageMenuOpen">
                     <span class="menu-label" x-text="$store.data.optionsMenu"></span>
                   </button>
                   <div class="menu-dropdown compact" x-show="$store.data.isLanguageMenuOpen"
                     x-transition.origin.top.left x-cloak>
                     <template x-for="option in $store.data.languageOptions" :key="option.code">
-                      <button class="menu-item menu-option" x-on:click="$store.data.selectLanguage(option.code)"
+                      <button class="menu-item menu-option" x-on:click="$store.data.selectLanguage(option.code); $refs.optionsToggle.focus()"
                         :aria-current="option.code === $store.data.currentLanguage">
                         <span class="menu-check" aria-hidden="true"
                           x-text="option.code === $store.data.currentLanguage ? '✓' : ''"></span>
@@ -94,8 +105,7 @@
                     <div class="hidden lg:flex justify-end items-center">
                       <p lang="en" aria-hidden="true">╔══</p>
                     </div>
-                    <h1 class="uppercase md:px-[1rem] order-first md:order-none col-span-2" x-text="$store.data.logoText">
-                    </h1>
+                    <h1 class="uppercase md:px-[1rem] order-first md:order-none col-span-2" x-text="$store.data.logoText">POWER PLANNER 95</h1>
                     <div class="hidden lg:flex justify-start items-center">
                       <p lang="en" aria-hidden="true">══╗</p>
                     </div>
@@ -103,7 +113,7 @@
                 </div>
                 <!-- Subtitle -->
                 <div class="flex justify-center items-center">
-                  <h2 class="triangle-icons subtitle-text md:px-[1rem]" x-text="$store.data.subtitle"></h2>
+                  <h2 class="triangle-icons subtitle-text md:px-[1rem]" x-text="$store.data.subtitle">Digital Organization System</h2>
                 </div>
               </div>
               <!-- Datetime -->
@@ -125,12 +135,12 @@
                       :class="{ 'active' : $store.data.isDayPanelOpen[day.dayName] }">
                       <button class="flex flex-col items-center gap-y-[0.25rem]"
                         x-on:click="$store.data.toggleDayPanel(day.dayName)"
-                        x-bind:aria-label="`Open file menu for ${day.dayName}`">
+                        x-bind:aria-expanded="$store.data.isDayPanelOpen[day.dayName]">
                         <div class="file-btn-icon flex flex-col items-center gap-y-[0.25rem] [&_*]:z-1 relative">
                           <div class="file-btn-indicator" aria-hidden="true"></div>
-                          <img class="w-[40px] h-[40px]" src="./src/assets/images/icons/icon-exe.svg" alt="File menu icon">
+                          <img class="w-[40px] h-[40px]" src="./src/assets/images/icons/icon-exe.svg" alt="">
                         </div>
-                        <p class="file-btn-label" x-text="day.localizedDay"></p>
+                        <span class="file-btn-label" x-text="day.localizedDay"></span>
                       </button>
                     </li>
                   </template>
@@ -149,23 +159,24 @@
                   <div class="title-bar">
                     <p class="lowercase" x-text="note.localizedDay + '.exe'"></p>
                     <button x-on:click="$store.data.closeDateNote(note.isoDate)" class="close-window-btn"
-                      aria-label="Close window"></button>
+                      x-bind:aria-label="$store.data.closeWindow + ': ' + note.formattedDate"></button>
                   </div>
                   <div class="flex-col-1">
                     <div class="flex-col-05">
                       <div class="flex justify-between">
-                        <p class="label-text text-[1.125rem] font-[900]" x-text="note.localizedDay"></p>
+                        <p role="heading" aria-level="3" class="label-text text-[1.125rem] font-[900]" x-text="note.localizedDay"></p>
                         <p class="label-text text-[1.125rem] font-[900]" x-text="note.formattedDate"></p>
                       </div>
                       <textarea class="p-[0.75rem] md:p-[1rem] min-h-[272px] border-beveled-aqua bg-black text-white"
-                        x-model="note.text"></textarea>
+                        x-model="note.text" x-bind:aria-label="note.localizedDay + ' ' + note.formattedDate"></textarea>
                     </div>
                     <div class="flex items-center justify-end gap-x-[0.85rem]">
+                      <p role="status" class="save-status" x-text="$store.data.statusFor(note.isoDate)"></p>
                       <button class="btn" x-on:click="$store.data.deleteDateNote(note)">
-                        <p x-text="$store.data.deleteBtn"></p>
+                        <span x-text="$store.data.deleteBtn"></span>
                       </button>
                       <button class="btn" x-on:click="$store.data.saveDateNote(note)">
-                        <p x-text="$store.data.saveBtn"></p>
+                        <span x-text="$store.data.saveBtn"></span>
                       </button>
                     </div>
                   </div>
@@ -181,24 +192,25 @@
                   <div class="title-bar">
                     <p class="lowercase" x-text="day.localizedDay + '.exe'"></p>
                     <button x-on:click="$store.data.toggleDayPanel(day.dayName)" class="close-window-btn"
-                      aria-label="Close window"></button>
+                      x-bind:aria-label="$store.data.closeWindow + ': ' + day.localizedDay"></button>
                   </div>
                   <div class="flex-col-1">
                     <div class="flex-col-05">
                       <div class="flex justify-between">
-                        <p class="label-text text-[1.125rem] font-[900] " x-text="day.localizedDay"></p>
+                        <p role="heading" aria-level="3" class="label-text text-[1.125rem] font-[900]" x-text="day.localizedDay"></p>
                         <p class="label-text text-[1.125rem] font-[900]" x-text="day.formattedDate"></p>
                       </div>
                       <textarea class="p-[0.75rem] md:p-[1rem] min-h-[272px] border-beveled-aqua bg-black text-white"
-                        x-model="entries[day.dayName].text"></textarea>
+                        x-model="entries[day.dayName].text" x-bind:aria-label="day.localizedDay + ' ' + day.formattedDate"></textarea>
                     </div>
                     <!-- Save/delete buttons -->
                     <div class="flex items-center justify-end gap-x-[0.85rem]">
+                      <p role="status" class="save-status" x-text="$store.data.statusFor(day.isoDate)"></p>
                       <button class="btn" x-on:click="$store.data.deleteDayEntry(day)">
-                        <p x-text="$store.data.deleteBtn"></p>
+                        <span x-text="$store.data.deleteBtn"></span>
                       </button>
                       <button class="btn" x-on:click="$store.data.saveDayEntry(day, entries[day.dayName]?.text || '')">
-                        <p x-text="$store.data.saveBtn"></p>
+                        <span x-text="$store.data.saveBtn"></span>
                       </button>
                     </div>
                   </div>
@@ -210,7 +222,7 @@
       </div>
     </main>
     <footer class="py-[2rem] z-2">
-      <p class="text-center text-aqua">&copy; <span x-text="$store.data.year"></span> <a href="https://www.rayluna.dev"
+      <p class="text-center text-aqua">&copy; <span x-text="$store.data.year"></span> <a href="https://www.rayluna.dev/"
           class="underline" target="_blank" rel="noopener noreferrer">rayluna.dev</a></p>
     </footer>
   </div>

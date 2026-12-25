@@ -9,7 +9,7 @@ import {
 import { getQueryParam, setQueryParam, removeQueryParam } from "@/utils/query.ts";
 import { getCurrentLanguage, setLanguage } from "@/utils/language.ts";
 import type { Locale } from '@/utils/date.ts';
-import type { Weekday } from '@/types/Date.ts';
+import type { Date as DayInfo, Weekday } from '@/types/Date.ts';
 
 type OpenedNote = ReturnType<typeof getDayInfo> & { text: string };
 
@@ -23,20 +23,25 @@ window.Alpine = Alpine;
 
 const content = {
     en: {
-        title: 'PowerPlanner',
+        title: 'Power Planner 95 | Retro Weekly Planner',
         logoText: 'POWER PLANNER 95',
         subtitle: 'Digital Organization System',
         label: `🗓️ Power Planner v${__APP_VERSION__}`,
-        description: 'A simple planning app for scheduling your week',
+        description: 'A Windows 95-style weekly planner. Open a window for each day, write your notes and find them again on the calendar. Saved in your browser.',
         today: 'Today:',
         deleteBtn: 'Delete',
         saveBtn: 'Save',
         fileMenu: 'File',
         openDate: 'Open date…',
-        optionsMenu: 'Options'
+        optionsMenu: 'Options',
+        closeWindow: 'Close window',
+        previousMonth: 'Previous month',
+        nextMonth: 'Next month',
+        savedMsg: 'Saved',
+        deletedMsg: 'Deleted',
     },
     jp: {
-        title: 'パワープランナー',
+        title: 'パワープランナー95 | レトロな週間プランナー',
         logoText: 'パワープランナー95',
         subtitle: 'デジタル組織システム',
         label: `🗓️ パワープランナー v${__APP_VERSION__}`,
@@ -46,7 +51,12 @@ const content = {
         saveBtn: '保存',
         fileMenu: 'ファイル',
         openDate: '日付を開く…',
-        optionsMenu: 'オプション'
+        optionsMenu: 'オプション',
+        closeWindow: 'ウィンドウを閉じる',
+        previousMonth: '前の月',
+        nextMonth: '次の月',
+        savedMsg: '保存しました',
+        deletedMsg: '削除しました',
     }
 } as const;
 
@@ -71,6 +81,11 @@ const initializeContentForLanguage = (lang: 'en' | 'jp') => {
         fileMenu: selectedContent.fileMenu,
         openDate: selectedContent.openDate,
         optionsMenu: selectedContent.optionsMenu,
+        closeWindow: selectedContent.closeWindow,
+        previousMonth: selectedContent.previousMonth,
+        nextMonth: selectedContent.nextMonth,
+        savedMsg: selectedContent.savedMsg,
+        deletedMsg: selectedContent.deletedMsg,
         day: getLocalizedDay(lang),
         date: getLocalizedDate(lang),
         weekdays: getWeekDates(lang)
@@ -81,6 +96,7 @@ const currentLang = getCurrentLanguage();
 const initialContent = initializeContentForLanguage(currentLang);
 const userEntries = await getInitializedEntries() || {};
 const now = new Date();
+let statusTimer: number | undefined;
 
 const store = Alpine.reactive({
     ...initialContent,
@@ -103,8 +119,24 @@ const store = Alpine.reactive({
     calendarNoteDates: [] as string[],
     openedNotes: [] as OpenedNote[],
     todayIso: toLocalISODate(now),
-    saveDayEntry,
+    status: { isoDate: '', text: '' },
     deleteDayEntry,
+    async saveDayEntry(day: DayInfo, text: string) {
+        await saveDayEntry(day, text);
+        this.showStatus(day.isoDate, this.savedMsg);
+    },
+    showStatus(isoDate: string, text: string) {
+        clearTimeout(statusTimer);
+        this.status = { isoDate, text };
+        statusTimer = window.setTimeout(() => { this.status = { isoDate: '', text: '' }; }, 3000);
+    },
+    statusFor(isoDate: string): string {
+        return this.status.isoDate === isoDate ? this.status.text : '';
+    },
+    calendarDayLabel(isoDate: string): string {
+        const { localizedDay, formattedDate } = getDayInfo(isoDate, this.currentLanguage);
+        return `${Number(isoDate.slice(8))}, ${localizedDay} ${formattedDate}`;
+    },
     get calendarLabel(): string {
         return getLocalizedMonthLabel(this.calendarMonth.year, this.calendarMonth.month, this.currentLanguage);
     },
@@ -162,11 +194,13 @@ const store = Alpine.reactive({
     },
     async saveDateNote(note: OpenedNote) {
         await saveEntry(note.isoDate, note.text);
+        this.showStatus(note.isoDate, this.savedMsg);
     },
     async deleteDateNote(note: OpenedNote) {
         if (!confirmDelete(note.isoDate)) return;
         await deleteEntry(note.isoDate);
         note.text = '';
+        this.showStatus(note.isoDate, this.deletedMsg);
     },
     updateQueryFromNotes() {
         if (this.openedNotes.length > 0) {
@@ -241,6 +275,11 @@ const store = Alpine.reactive({
         this.fileMenu = newContent.fileMenu;
         this.openDate = newContent.openDate;
         this.optionsMenu = newContent.optionsMenu;
+        this.closeWindow = newContent.closeWindow;
+        this.previousMonth = newContent.previousMonth;
+        this.nextMonth = newContent.nextMonth;
+        this.savedMsg = newContent.savedMsg;
+        this.deletedMsg = newContent.deletedMsg;
 
         this.day = getLocalizedDay(newLang);
         this.date = getLocalizedDate(newLang);
