@@ -8,7 +8,9 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: production
+    environment:
+      name: production
+      url: https://power-planner.rayluna.app/
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
