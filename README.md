@@ -1,6 +1,6 @@
 # Power Planner
 
-[![Deploy](https://github.com/leon-luna-ray/power-planner/actions/workflows/deploy.yml/badge.svg?branch=master)](https://github.com/leon-luna-ray/power-planner/actions/workflows/deploy.yml)
+[![Deploy to Cloudflare Pages](https://github.com/leon-luna-ray/power-planner/actions/workflows/deploy.yml/badge.svg?branch=master)](https://github.com/leon-luna-ray/power-planner/actions/workflows/deploy.yml)
 [![Website](https://img.shields.io/website?url=https%3A%2F%2Fpower-planner.rayluna.app&label=website)](https://power-planner.rayluna.app/)
 [![Last commit](https://img.shields.io/github/last-commit/leon-luna-ray/power-planner/master)](https://github.com/leon-luna-ray/power-planner/commits/master)
 [![Node version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fleon-luna-ray%2Fpower-planner%2Fmaster%2Fpackage.json&query=%24.engines.node&label=node&color=339933)](./package.json)
